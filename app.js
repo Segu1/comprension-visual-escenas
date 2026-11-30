@@ -414,7 +414,8 @@ function probar() {
       await viewer.load(scene, URL.createObjectURL(chosen), { threshold: +th.value });
       const dev = scene.models?.device === "CPU" ? "CPU (versión tiny)" : "GPU";
       status.innerHTML = `Listo: ${scene.objects.length} objetos · ${scene.timing?.total_s ?? "?"} s en ${dev}` +
-        (scene.models?.aviso ? `<br><span class="muted">${esc(scene.models.aviso)}</span>` : "");
+        (scene.models?.aviso ? `<br><span class="muted">${esc(scene.models.aviso)} Para la versión con GPU, ` +
+          `<a href="${SPACE_URL}" target="_blank" rel="noopener">probalo en Hugging Face</a> con tu cuenta.</span>` : "");
     } catch (e) {
       console.error(e); status.innerHTML = spaceError(e);
     } finally { clearInterval(tick); run.disabled = false; }
