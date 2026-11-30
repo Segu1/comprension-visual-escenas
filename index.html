@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escenas · Comprensión visual</title>
+<meta name="description" content="Comprensión visual de escenas: detección, segmentación, SceneJSON y preguntas en lenguaje natural. Proyecto para una competencia de IA en Kaggle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>Comprensión visual de escenas</h1>
+        <p class="sub">Competencia de Comprensión Visual de Escenas · Kaggle 2026</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="galeria" aria-selected="true">Galería</button>
+      <button role="tab" data-tab="probar" aria-selected="false">Probá con tu imagen</button>
+      <button role="tab" data-tab="como" aria-selected="false">Cómo funciona</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ GALERÍA ============ -->
+  <section id="tab-galeria" class="tab-panel">
+    <p class="lead">Pipeline presentada en la competencia de Comprensión Visual de Escenas (Kaggle, 2026). Resultados reales de la pipeline completa (Grounding DINO base + EVA-02-L + SAM 3 + re-puntaje aprendido + Qwen3-1.7B)
+      sobre 20 imágenes de ejemplo, con preguntas en lenguaje natural respondidas por los dos modos. Cada imagen se procesó con modelos que no la vieron.</p>
+    <div id="thumbs" class="thumbs" aria-label="Imágenes"></div>
+    <div id="viewer-galeria"></div>
+  </section>
+
+  <!-- ============ PROBAR ============ -->
+  <section id="tab-probar" class="tab-panel" hidden>
+    <div class="notice">
+      <strong>Versión reducida, en CPU gratuita.</strong> Corre en un Space de Hugging Face sin GPU: Grounding DINO <em>tiny</em> +
+      SAM 2.1 <em>tiny</em> + Qwen3-1.7B cuantizado a 4 bits, sin EVA-02, SAM 3 ni re-puntaje. Detecta menos que la pipeline
+      completa y tarda entre 20 s y 1 min por imagen (más si el Space estaba dormido).
+    </div>
+    <div class="upload-row">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*" hidden>
+        <span class="drop-icon" aria-hidden="true">＋</span>
+        <span><strong>Elegí una imagen</strong> o arrastrala acá</span>
+        <span class="muted small">JPG o PNG · se achica a 800 px para detectar</span>
+      </label>
+      <div class="upload-side">
+        <label class="field">
+          <span>Umbral de detección <output id="th-out">0.30</output></span>
+          <input type="range" id="th" min="0.1" max="0.8" step="0.05" value="0.30">
+        </label>
+        <button id="run" class="btn primary" disabled>Analizar</button>
+        <p id="status" class="status muted small" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="viewer-probar"></div>
+  </section>
+
+  <!-- ============ CÓMO FUNCIONA ============ -->
+  <section id="tab-como" class="tab-panel prose" hidden>
+    <h2>La competencia</h2>
+    <p>Dada una foto, el objetivo es producir un <b>SceneJSON</b>: los objetos de 120 categorías con su caja, máscara y confianza,
+      atributos derivados de la máscara (centroide, área relativa, zona de la imagen y tamaño) y relaciones espaciales entre ellos,
+      y responder preguntas sobre la escena en dos modos: determinista y con un LLM que sólo recibe el SceneJSON. El puntaje
+      combina detección, segmentación, estructura de la escena y QA.</p>
+    <h2>La pipeline</h2>
+    <ol class="steps">
+      <li><b>Detección.</b> Cuatro fuentes proponen candidatos para las 120 categorías: Grounding DINO base (vocabulario abierto),
+        EVA-02-L Cascade Mask R-CNN entrenado en LVIS (+Objects365) sobre la imagen y en recortes 2x2, una segunda variante de EVA-02 y SAM 3.</li>
+      <li><b>Re-puntaje.</b> Una mezcla de HistGradientBoosting y árboles extremos estima P(acierto) de cada candidato con señales del detector,
+        contexto y apariencia. Después, supresión de duplicados (NMS) y umbral 0.45.</li>
+      <li><b>Máscaras.</b> EVA-02 en objetos chicos, SAM 3 en medianos y grandes, SAM 2.1 como respaldo.</li>
+      <li><b>SceneJSON.</b> Desde cada máscara: centroide, área relativa, zona (grilla 3x3) y tamaño. Una relación espacial por objeto con su mejor pareja.</li>
+      <li><b>Preguntas.</b> Modo determinista: los campos estructurados de la pregunta arman la consulta. Modo LLM: Qwen3-1.7B traduce el texto libre
+        a un JSON validado, el mismo motor calcula la respuesta y el LLM sólo la pone en palabras.</li>
+    </ol>
+    <h2>Resultados</h2>
+    <table class="tbl">
+      <thead><tr><th>Métrica (120 imágenes anotadas)</th><th>Línea base</th><th>Final</th></tr></thead>
+      <tbody>
+        <tr><td>Detección F1</td><td>0.599</td><td>0.814</td></tr>
+        <tr><td>Segmentación F1</td><td>0.573</td><td>0.791</td></tr>
+        <tr><td>Scene score</td><td>0.441</td><td>0.724</td></tr>
+        <tr><td>QA determinista</td><td>0.775</td><td>0.850</td></tr>
+        <tr><td>QA LLM</td><td>0.308</td><td>0.850</td></tr>
+        <tr><td><b>Pipeline score</b></td><td>0.561</td><td><b>0.796</b></td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Puntaje en el leaderboard público de la competencia: <b>0.8255</b>.</p>
+    <h2>Versión reducida (pestaña “Probá con tu imagen”)</h2>
+    <table class="tbl">
+      <thead><tr><th>Etapa</th><th>Notebook (2× T4)</th><th>Space (CPU)</th></tr></thead>
+      <tbody>
+        <tr><td>Detección</td><td>Grounding DINO base, EVA-02-L ×3, SAM 3</td><td>Grounding DINO tiny</td></tr>
+        <tr><td>Re-puntaje</td><td>HGB + árboles extremos</td><td>umbral único</td></tr>
+        <tr><td>Máscaras</td><td>EVA-02 / SAM 3 / SAM 2.1 large</td><td>SAM 2.1 tiny</td></tr>
+        <tr><td>LLM</td><td>Qwen3-1.7B fp16</td><td>Qwen3-1.7B Q4_K_M (llama.cpp)</td></tr>
+        <tr><td>SceneJSON, relaciones y motor de QA</td><td colspan="2">mismo código</td></tr>
+      </tbody>
+    </table>
+    <h2>Créditos</h2>
+    <p class="muted small" id="credits">Imágenes: LVIS v1 / COCO (Flickr), cada una con su licencia Creative Commons original, indicada debajo de la foto. Uso académico, no comercial.</p>
+  </section>
+</main>
+
+<footer class="wrap foot muted small">Competencia de Comprensión Visual de Escenas · Kaggle 2026</footer>
+
+<template id="viewer-tpl">
+  <div class="viewer">
+    <div class="stage-col">
+      <div class="stage-tools">
+        <div class="seg" role="group" aria-label="Capas">
+          <button class="chip on" data-layer="masks">Máscaras</button>
+          <button class="chip on" data-layer="boxes">Cajas</button>
+          <button class="chip" data-layer="labels">Etiquetas</button>
+        </div>
+        <label class="field inline">
+          <span>Confianza ≥ <output class="conf-out">0.45</output></span>
+          <input type="range" class="conf" min="0" max="1" step="0.05" value="0.45">
+        </label>
+      </div>
+      <div class="stage">
+        <canvas class="canvas"></canvas>
+        <div class="tip" hidden></div>
+      </div>
+      <p class="credit" hidden></p>
+      <p class="desc"></p>
+    </div>
+    <aside class="side">
+      <div class="side-tabs" role="tablist">
+        <button data-side="obj" aria-selected="true">Objetos <span class="n-obj badge"></span></button>
+        <button data-side="qa" aria-selected="false">Preguntas</button>
+        <button data-side="rel" aria-selected="false">Relaciones <span class="n-rel badge"></span></button>
+        <button data-side="json" aria-selected="false">JSON</button>
+      </div>
+      <div class="side-body" data-pane="obj"><ul class="objs"></ul></div>
+      <div class="side-body" data-pane="qa" hidden>
+        <div class="bench"></div>
+        <h3>Preguntá en texto libre <span class="muted small">(modo LLM · Space)</span></h3>
+        <form class="free">
+          <input type="text" class="free-q" placeholder="¿Cuántas personas hay? ¿El perro está a la izquierda del auto?" required>
+          <button class="btn primary">Preguntar</button>
+        </form>
+        <div class="free-out"></div>
+        <h3>Armá una consulta <span class="muted small">(motor determinista, en el navegador)</span></h3>
+        <form class="builder">
+          <select class="b-op">
+            <option value="count">¿Cuántos hay de…?</option>
+            <option value="existence">¿Hay algún…?</option>
+            <option value="position">¿Dónde está…?</option>
+            <option value="size">¿Qué tamaño tiene…?</option>
+            <option value="relation">¿Está … respecto de …?</option>
+            <option value="description">Describí la escena</option>
+          </select>
+          <select class="b-a"></select>
+          <select class="b-pred" hidden>
+            <option value="left_of">a la izquierda de</option>
+            <option value="right_of">a la derecha de</option>
+            <option value="above">por encima de</option>
+            <option value="below">por debajo de</option>
+          </select>
+          <select class="b-b" hidden></select>
+          <button class="btn">Responder</button>
+        </form>
+        <div class="b-out"></div>
+      </div>
+      <div class="side-body" data-pane="rel" hidden><ul class="rels"></ul></div>
+      <div class="side-body" data-pane="json" hidden>
+        <p class="muted small">Máscaras abreviadas. <a href="#" class="dl-json">Descargar SceneJSON completo</a></p>
+        <pre class="json"></pre>
+      </div>
+    </aside>
+  </div>
+</template>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
