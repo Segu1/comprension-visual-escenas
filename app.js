@@ -97,7 +97,7 @@ function spaceError(e) {
   const msg = String(e?.message || e || "");
   if (/fetch|connect|config|503|502|sleep|building/i.test(msg))
     return "El modelo está despertando o actualizándose. Probá de nuevo en un minuto.";
-  if (/quota|GPU/i.test(msg)) return "Se agotó la cuota gratuita de GPU por ahora. Probá más tarde.";
+  if (/quota|GPU|runs limit/i.test(msg)) return "Se agotó la cuota gratuita de GPU por ahora. Probá más tarde.";
   return "El modelo no pudo responder. Probá de nuevo en un rato.";
 }
 function slimScene(scene) {
@@ -410,7 +410,9 @@ function probar() {
       scene._th0 = +th.value;
       viewer ??= new Viewer($("#viewer-probar"));
       await viewer.load(scene, URL.createObjectURL(chosen), { threshold: +th.value });
-      status.textContent = `Listo: ${scene.objects.length} objetos · ${scene.timing?.total_s ?? "?"} s en el Space`;
+      const dev = scene.models?.device === "CPU" ? "CPU (versión tiny)" : "GPU";
+      status.innerHTML = `Listo: ${scene.objects.length} objetos · ${scene.timing?.total_s ?? "?"} s en ${dev}` +
+        (scene.models?.aviso ? `<br><span class="muted">${esc(scene.models.aviso)}</span>` : "");
     } catch (e) {
       console.error(e); status.innerHTML = `<span class="err">${esc(spaceError(e))}</span>`;
     } finally { clearInterval(tick); run.disabled = false; }
