@@ -417,10 +417,27 @@ function probar() {
   });
 }
 
+// ---------------------------------------------------------------- Categorías
+function categories() {
+  const list = Object.values(CATS).sort((a, b) => a.es.localeCompare(b.es, "es"));
+  const html = (q = "") => list
+    .filter((c) => !q || (c.es + " " + c.en).toLowerCase().includes(q.toLowerCase()))
+    .map((c) => `<span>${esc(c.es)}${c.en !== c.es ? `<small>${esc(c.en)}</small>` : ""}</span>`).join("");
+  $("#cats-como").innerHTML = html();
+  const dlg = $("#cats-dialog"), filter = $("#cats-filter");
+  $$(".show-cats").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault(); filter.value = ""; $("#cats-dlg").innerHTML = html(); dlg.showModal(); filter.focus();
+  }));
+  filter.addEventListener("input", () => ($("#cats-dlg").innerHTML = html(filter.value)));
+  $("#cats-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+}
+
 // ---------------------------------------------------------------- init
 (async () => {
   tabs();
   try { CATS = await fetch("data/categories.json").then((r) => r.json()); } catch { CATS = {}; }
+  categories();
   probar();
   gallery().catch((e) => ($("#viewer-galeria").innerHTML = `<p class="err">No se pudo cargar la galería: ${esc(e.message)}</p>`));
 })();

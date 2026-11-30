@@ -33,6 +33,8 @@
   <section id="tab-galeria" class="tab-panel">
     <p class="lead">Pipeline presentada en la competencia de Comprensión Visual de Escenas (Kaggle, 2026). Resultados reales de la pipeline completa (Grounding DINO base + EVA-02-L + SAM 3 + re-puntaje aprendido + Qwen3-1.7B)
       sobre 20 imágenes de ejemplo, con preguntas en lenguaje natural respondidas por los dos modos. Cada imagen se procesó con modelos que no la vieron.</p>
+    <p class="muted small cats-line">El modelo reconoce un vocabulario fijo de <b>120 categorías</b>: lo que no está en la lista no se detecta.
+      <a href="#" class="show-cats">Ver las 120 categorías</a></p>
     <div id="thumbs" class="thumbs" aria-label="Imágenes"></div>
     <div id="viewer-galeria"></div>
   </section>
@@ -40,16 +42,19 @@
   <!-- ============ PROBAR ============ -->
   <section id="tab-probar" class="tab-panel" hidden>
     <div class="notice">
-      <strong>Versión reducida, en CPU gratuita.</strong> Corre en un Space de Hugging Face sin GPU: Grounding DINO <em>tiny</em> +
-      SAM 2.1 <em>tiny</em> + Qwen3-1.7B cuantizado a 4 bits, sin EVA-02, SAM 3 ni re-puntaje. Detecta menos que la pipeline
-      completa y tarda entre 20 s y 1 min por imagen (más si el Space estaba dormido).
+      <p><strong>Sólo reconoce 120 categorías.</strong> El modelo no detecta “cualquier cosa”: busca objetos de un vocabulario fijo
+        de 120 categorías (personas, autos, sillas, platos, perros, señales…). Si tu foto tiene objetos fuera de esa lista, no van a aparecer.
+        <a href="#" class="show-cats">Ver las 120 categorías</a></p>
+      <p><strong>Versión reducida.</strong> Corre gratis en un Space de Hugging Face (ZeroGPU): Grounding DINO base + SAM 2.1 large y
+        Qwen3-1.7B cuantizado a 4 bits, sin EVA-02, SAM 3 ni re-puntaje, así que detecta menos que la pipeline completa de la galería.
+        Tarda unos segundos por imagen; si el Space estaba dormido, la primera vez puede tardar un minuto.</p>
     </div>
     <div class="upload-row">
       <label class="drop" id="drop">
         <input type="file" id="file" accept="image/*" hidden>
         <span class="drop-icon" aria-hidden="true">＋</span>
         <span><strong>Elegí una imagen</strong> o arrastrala acá</span>
-        <span class="muted small">JPG o PNG · se achica a 800 px para detectar</span>
+        <span class="muted small">JPG o PNG · mejor con escenas cotidianas (calle, casa, comida, deportes)</span>
       </label>
       <div class="upload-side">
         <label class="field">
@@ -70,6 +75,9 @@
       atributos derivados de la máscara (centroide, área relativa, zona de la imagen y tamaño) y relaciones espaciales entre ellos,
       y responder preguntas sobre la escena en dos modos: determinista y con un LLM que sólo recibe el SceneJSON. El puntaje
       combina detección, segmentación, estructura de la escena y QA.</p>
+    <h2>Las 120 categorías</h2>
+    <p class="muted">El vocabulario es fijo: el modelo sólo busca estos objetos.</p>
+    <div class="cats-list" id="cats-como"></div>
     <h2>La pipeline</h2>
     <ol class="steps">
       <li><b>Detección.</b> Cuatro fuentes proponen candidatos para las 120 categorías: Grounding DINO base (vocabulario abierto),
@@ -96,12 +104,12 @@
     <p class="muted">Puntaje en el leaderboard público de la competencia: <b>0.8255</b>.</p>
     <h2>Versión reducida (pestaña “Probá con tu imagen”)</h2>
     <table class="tbl">
-      <thead><tr><th>Etapa</th><th>Notebook (2× T4)</th><th>Space (CPU)</th></tr></thead>
+      <thead><tr><th>Etapa</th><th>Notebook (2× T4)</th><th>Space (ZeroGPU)</th></tr></thead>
       <tbody>
-        <tr><td>Detección</td><td>Grounding DINO base, EVA-02-L ×3, SAM 3</td><td>Grounding DINO tiny</td></tr>
+        <tr><td>Detección</td><td>Grounding DINO base, EVA-02-L ×3, SAM 3</td><td>Grounding DINO base</td></tr>
         <tr><td>Re-puntaje</td><td>HGB + árboles extremos</td><td>umbral único</td></tr>
-        <tr><td>Máscaras</td><td>EVA-02 / SAM 3 / SAM 2.1 large</td><td>SAM 2.1 tiny</td></tr>
-        <tr><td>LLM</td><td>Qwen3-1.7B fp16</td><td>Qwen3-1.7B Q4_K_M (llama.cpp)</td></tr>
+        <tr><td>Máscaras</td><td>EVA-02 / SAM 3 / SAM 2.1 large</td><td>SAM 2.1 large</td></tr>
+        <tr><td>LLM</td><td>Qwen3-1.7B fp16</td><td>Qwen3-1.7B Q4_K_M (llama.cpp, CPU)</td></tr>
         <tr><td>SceneJSON, relaciones y motor de QA</td><td colspan="2">mismo código</td></tr>
       </tbody>
     </table>
@@ -111,6 +119,12 @@
 </main>
 
 <footer class="wrap foot muted small">Competencia de Comprensión Visual de Escenas · Kaggle 2026</footer>
+
+<dialog id="cats-dialog" class="cats-dialog">
+  <div class="dlg-head"><h2>Las 120 categorías</h2><button class="btn" id="cats-close" aria-label="Cerrar">✕</button></div>
+  <input type="text" id="cats-filter" placeholder="Buscar…">
+  <div class="cats-list" id="cats-dlg"></div>
+</dialog>
 
 <template id="viewer-tpl">
   <div class="viewer">
