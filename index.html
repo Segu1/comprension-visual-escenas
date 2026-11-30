@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -58,8 +58,8 @@
         de 120 categorías (personas, autos, sillas, platos, perros, señales…). Si tu foto tiene objetos fuera de esa lista, no van a aparecer.
         <a href="#" class="show-cats">Ver las 120 categorías</a></p>
       <p><strong>Versión reducida.</strong> Corre gratis en un Space de Hugging Face (ZeroGPU): Grounding DINO base + SAM 2.1 large y
-        Qwen3-1.7B cuantizado a 4 bits, sin EVA-02, SAM 3 ni re-puntaje, así que detecta menos que la pipeline completa de la galería.
-        Tarda unos segundos por imagen; si el Space estaba dormido, la primera vez puede tardar un minuto.</p>
+        Qwen3-1.7B cuantizado a int8, sin EVA-02, SAM 3 ni re-puntaje, así que detecta menos que la pipeline completa de la galería.
+        Tarda unos segundos por imagen. Si se agota la cuota gratuita de GPU, sigue en CPU con modelos más chicos (más lento).</p>
     </div>
     <div class="upload-row">
       <label class="drop" id="drop">
@@ -70,6 +70,7 @@
         <span class="drop-cats small">⚠️ Sólo detecta objetos de <b>120 categorías</b> · <a href="#" class="show-cats">ver cuáles</a></span>
       </label>
       <div class="upload-side">
+        <div id="picked" class="picked" role="status" aria-live="polite" hidden></div>
         <label class="field">
           <span>Umbral de detección <output id="th-out">0.30</output></span>
           <input type="range" id="th" min="0.1" max="0.8" step="0.05" value="0.30">
@@ -123,7 +124,7 @@
         <tr><td>Detección</td><td>Grounding DINO base, EVA-02-L ×3, SAM 3</td><td>Grounding DINO base</td></tr>
         <tr><td>Re-puntaje</td><td>HGB + árboles extremos</td><td>umbral único</td></tr>
         <tr><td>Máscaras</td><td>EVA-02 / SAM 3 / SAM 2.1 large</td><td>SAM 2.1 large</td></tr>
-        <tr><td>LLM</td><td>Qwen3-1.7B fp16</td><td>Qwen3-1.7B Q4_K_M (llama.cpp, CPU)</td></tr>
+        <tr><td>LLM</td><td>Qwen3-1.7B fp16</td><td>Qwen3-1.7B int8 (CPU)</td></tr>
         <tr><td>SceneJSON, relaciones y motor de QA</td><td colspan="2">mismo código</td></tr>
       </tbody>
     </table>
@@ -208,7 +209,7 @@
   </div>
 </template>
 
-<script src="config.js?v=10"></script>
-<script type="module" src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

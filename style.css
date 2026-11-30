@@ -168,3 +168,11 @@ input[type="range"] { accent-color: var(--accent); }
 .drop-cats { margin-top: 6px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 999px; padding: 3px 12px; }
 .hf-btn { display: inline-block; margin: 8px 0 4px; text-decoration: none; background: #ffd21e; border-color: #e6bb00; color: #1c1b19; }
 .hf-alt { margin: 0; }
+.picked { display: flex; gap: 12px; align-items: center; background: #eaf7ef; border: 1px solid #9fd8b4; border-radius: 10px; padding: 10px; animation: pop .25s ease-out; }
+.picked img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+.picked-body { display: grid; gap: 2px; min-width: 0; }
+.picked-body b { color: var(--ok); }
+.picked-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picked.bad { background: #fdecea; border-color: #f1b0a8; }
+.picked.bad b { color: var(--bad); }
+@keyframes pop { from { transform: scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }

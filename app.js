@@ -391,10 +391,26 @@ function probar() {
   const file = $("#file"), drop = $("#drop"), run = $("#run"), status = $("#status"), th = $("#th");
   let chosen = null, viewer = null;
   th.addEventListener("input", () => ($("#th-out").textContent = (+th.value).toFixed(2)));
+  const card = $("#picked");
+  let previewUrl = null;
   const pick = (f) => {
-    if (!f || !f.type.startsWith("image/")) return;
-    chosen = f; run.disabled = false;
-    status.textContent = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      card.hidden = false; card.className = "picked bad";
+      card.innerHTML = `<div class="picked-body"><b>Ese archivo no es una imagen</b><span class="muted small">Elegí un JPG o PNG.</span></div>`;
+      return;
+    }
+    chosen = f; run.disabled = false; status.textContent = "";
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(f);
+    card.hidden = false; card.className = "picked";
+    card.innerHTML = `<img src="${previewUrl}" alt="">
+      <div class="picked-body"><b>✓ Imagen cargada</b>
+        <span class="small picked-name">${esc(f.name)}</span>
+        <span class="muted small"><span class="dims"></span>${(f.size / 1024).toFixed(0)} KB · ahora apretá <b>Analizar</b></span></div>`;
+    const im = new Image();
+    im.onload = () => { const d = $(".dims", card); if (d) d.textContent = `${im.naturalWidth}×${im.naturalHeight} px · `; };
+    im.src = previewUrl;
   };
   file.addEventListener("change", () => pick(file.files[0]));
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
