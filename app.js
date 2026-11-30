@@ -93,12 +93,14 @@ async function space() {
   if (!clientP) clientP = import(GRADIO_CLIENT).then((m) => m.Client.connect(CFG.space).then((c) => ({ c, m })));
   try { return await clientP; } catch (e) { clientP = null; throw e; }
 }
+const SPACE_URL = `https://huggingface.co/spaces/${CFG.space && !CFG.space.startsWith("http") ? CFG.space : "segudlq/comprension-visual-escenas"}`;
 function spaceError(e) {
   const msg = String(e?.message || e || "");
-  if (/fetch|connect|config|503|502|sleep|building/i.test(msg))
-    return "El modelo está despertando o actualizándose. Probá de nuevo en un minuto.";
-  if (/quota|GPU|runs limit/i.test(msg)) return "Se agotó la cuota gratuita de GPU por ahora. Probá más tarde.";
-  return "El modelo no pudo responder. Probá de nuevo en un rato.";
+  let text = "El modelo no pudo responder. Probá de nuevo en un rato.";
+  if (/quota|runs limit|ZeroGPU/i.test(msg)) text = "Se agotó la cuota gratuita de GPU de esta página.";
+  else if (/fetch|connect|config|503|502|sleep|building/i.test(msg)) text = "El modelo está despertando o actualizándose. Probá de nuevo en un minuto.";
+  return `<span class="err">${esc(text)}</span><br><a class="btn hf-btn" href="${SPACE_URL}" target="_blank" rel="noopener">🤗 Probalo directo en Hugging Face</a>
+    <span class="muted small">Con tu cuenta de Hugging Face usás tu propia cuota de GPU.</span>`;
 }
 function slimScene(scene) {
   return { ...scene, objects: scene.objects.map(({ mask, ...o }) => o) };
@@ -353,7 +355,7 @@ class Viewer {
         <details><summary>consulta interpretada</summary><pre>${esc(JSON.stringify(a.interpreted_query, null, 1))}</pre></details></div>`;
       this.setHl(a.evidence?.length ? a.evidence : null);
     } catch (e) {
-      console.error(e); out.innerHTML = `<p class="err">${esc(spaceError(e))}</p>`;
+      console.error(e); out.innerHTML = `<div class="out">${spaceError(e)}</div>`;
     } finally { btn.disabled = false; }
   }
 }
@@ -414,7 +416,7 @@ function probar() {
       status.innerHTML = `Listo: ${scene.objects.length} objetos · ${scene.timing?.total_s ?? "?"} s en ${dev}` +
         (scene.models?.aviso ? `<br><span class="muted">${esc(scene.models.aviso)}</span>` : "");
     } catch (e) {
-      console.error(e); status.innerHTML = `<span class="err">${esc(spaceError(e))}</span>`;
+      console.error(e); status.innerHTML = spaceError(e);
     } finally { clearInterval(tick); run.disabled = false; }
   });
 }
