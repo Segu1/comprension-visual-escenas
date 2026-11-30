@@ -93,6 +93,13 @@ async function space() {
   if (!clientP) clientP = import(GRADIO_CLIENT).then((m) => m.Client.connect(CFG.space).then((c) => ({ c, m })));
   try { return await clientP; } catch (e) { clientP = null; throw e; }
 }
+function spaceError(e) {
+  const msg = String(e?.message || e || "");
+  if (/fetch|connect|config|503|502|sleep|building/i.test(msg))
+    return "El modelo está despertando o actualizándose. Probá de nuevo en un minuto.";
+  if (/quota|GPU/i.test(msg)) return "Se agotó la cuota gratuita de GPU por ahora. Probá más tarde.";
+  return "El modelo no pudo responder. Probá de nuevo en un rato.";
+}
 function slimScene(scene) {
   return { ...scene, objects: scene.objects.map(({ mask, ...o }) => o) };
 }
@@ -346,7 +353,7 @@ class Viewer {
         <details><summary>consulta interpretada</summary><pre>${esc(JSON.stringify(a.interpreted_query, null, 1))}</pre></details></div>`;
       this.setHl(a.evidence?.length ? a.evidence : null);
     } catch (e) {
-      out.innerHTML = `<p class="err">No se pudo consultar el Space: ${esc(e.message || e)}</p>`;
+      console.error(e); out.innerHTML = `<p class="err">${esc(spaceError(e))}</p>`;
     } finally { btn.disabled = false; }
   }
 }
@@ -405,7 +412,7 @@ function probar() {
       await viewer.load(scene, URL.createObjectURL(chosen), { threshold: +th.value });
       status.textContent = `Listo: ${scene.objects.length} objetos · ${scene.timing?.total_s ?? "?"} s en el Space`;
     } catch (e) {
-      status.innerHTML = `<span class="err">Error: ${esc(e.message || e)}</span>`;
+      console.error(e); status.innerHTML = `<span class="err">${esc(spaceError(e))}</span>`;
     } finally { clearInterval(tick); run.disabled = false; }
   });
 }
