@@ -150,7 +150,7 @@ input[type="range"] { accent-color: var(--accent); }
 /* categorías */
 .notice p { margin: 0 0 6px; }
 .notice p:last-child { margin: 0; }
-.cats-line { margin: 0 0 12px; }
+.pill-note { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 999px; padding: 4px 14px; font-size: .84rem; }
 .about { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: center; }
 @media (max-width: 760px) { .about { grid-template-columns: minmax(0, 1fr); } }
 .about h2 { margin: 0 0 6px; font-size: 1rem; }
