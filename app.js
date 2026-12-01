@@ -350,8 +350,9 @@ class Viewer {
       const res = await c.predict("/preguntar", { scene_json: JSON.stringify(slimScene(this.scene)), question, threshold: this.th });
       const a = JSON.parse(res.data[0]);
       out.innerHTML = `<div class="qa out"><div class="q">${esc(question)}</div>
-        <div class="row"><span class="lab">LLM</span><span>${esc(a.answer)}</span></div>
+        <div class="row"><span class="lab">Respuesta</span><span>${esc(a.answer)}</span></div>
         <div class="row"><span class="lab">Motor</span><span class="nrm">${esc(typeof a.normalized_answer === "string" && a.normalized_answer.length > 40 ? "texto" : a.normalized_answer)} · ${a.seconds}s</span></div>
+        <div class="row"><span class="lab">Interpretó</span><span class="nrm">${esc(a.llm || "LLM")}${/reglas/.test(a.llm || "") ? ` · <a href="${SPACE_URL}" target="_blank" rel="noopener">con LLM en Hugging Face</a>` : ""}</span></div>
         <details><summary>consulta interpretada</summary><pre>${esc(JSON.stringify(a.interpreted_query, null, 1))}</pre></details></div>`;
       this.setHl(a.evidence?.length ? a.evidence : null);
     } catch (e) {
